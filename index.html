@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>NADI — Peta Keluarga</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/500.css">
+<style>
+:root{
+  --bg:#eef2f7; --bg2:#ffffff; --panel:#f1f5fa; --panel2:#e9eff6; --line:#e3e9f1; --line2:#d3dce7;
+  --ink:#17222f; --mute:#5f6e81; --dim:#94a3b5; --cyan:#0ea5c4; --green:#10b981; --amber:#e08a00; --red:#ef4444; --violet:#7c5cff;
+  --disp:"Baloo 2","Segoe UI",system-ui,sans-serif; --sans:"Inter","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100dvh}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:15px var(--sans);color:var(--ink);background:#f6f9fc;border:1px solid var(--line2);border-radius:10px;padding:11px 12px;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--cyan)}
+header{flex:0 0 auto;background:var(--bg2);border-bottom:1px solid var(--line);padding:calc(9px + var(--st)) 14px 9px;display:flex;align-items:center;gap:11px;z-index:600}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#3bc6e8,#9b7bff);display:flex;align-items:center;justify-content:center;color:#071018;font:800 19px var(--disp)}
+.brand b{font:600 20px var(--disp);letter-spacing:.01em;display:block;line-height:1}
+.brand span{font:500 10px var(--mono);letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+.sp{flex:1}
+.mode{font:600 10px var(--mono);letter-spacing:.1em;padding:4px 9px;border-radius:20px;border:1px solid var(--line2);color:var(--amber)}
+.mode.live{color:var(--green);border-color:rgba(54,213,126,.4);background:rgba(54,213,126,.08)}
+.iconbtn{width:40px;height:40px;border-radius:11px;background:var(--panel);display:flex;align-items:center;justify-content:center}
+#map{flex:1;min-height:0;background:#dde6ef;z-index:1}
+.share{flex:0 0 auto;background:var(--bg2);border-top:1px solid var(--line);padding:10px 14px}
+.shareRow{display:flex;align-items:center;gap:12px}
+.shareRow .me{flex:1;min-width:0}
+.shareRow .me b{font-size:15px}
+.shareRow .me span{font:500 12px var(--mono);color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toggle{flex:0 0 auto;width:62px;height:34px;border-radius:20px;background:#cbd5e1;position:relative;transition:background .2s}
+.toggle.on{background:var(--green)}
+.toggle i{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle.on i{left:31px}
+.statusbar{display:flex;gap:7px;overflow-x:auto;margin-top:10px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.statusbar button{flex:0 0 auto;font:600 13px var(--sans);padding:7px 13px;border-radius:20px;background:var(--panel);border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.statusbar button.on{background:var(--cyan);color:#06222b;border-color:var(--cyan)}
+/* sheet (member list) */
+.sheet{flex:0 0 auto;background:var(--bg2);border-top:1px solid var(--line);max-height:38dvh;overflow:auto;padding:4px 0 calc(6px + var(--sb))}
+.sheet .grip{width:40px;height:4px;border-radius:3px;background:var(--line2);margin:8px auto 4px}
+.mem{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.mem:active{background:var(--panel)}
+.av{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font:700 17px var(--disp);color:#071018;position:relative}
+.av .st{position:absolute;right:-3px;bottom:-3px;font-size:14px;background:var(--bg2);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+.mem .info{flex:1;min-width:0}
+.mem .info b{font-size:15px}
+.mem .info .d{font:500 12px var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem .right{text-align:right;flex:0 0 auto}
+.mem .right .dist{font:700 15px var(--disp)}
+.mem .right .ago{font:500 11px var(--mono);color:var(--dim)}
+.batt{font:500 11px var(--mono);color:var(--mute)}
+.batt.low{color:var(--red)}
+.emptyfam{padding:22px 16px;text-align:center;color:var(--mute);font-size:14px}
+/* leaflet marker */
+.pin{position:relative;transform:translate(-50%,-100%)}
+.pin .bub{width:40px;height:40px;border-radius:50% 50% 50% 2px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.4);border:2px solid #fff}
+.pin .bub span{transform:rotate(-45deg);font:700 15px var(--disp);color:#071018}
+.pin .nm{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#fff;color:#17222f;font:600 11px var(--sans);padding:2px 7px;border-radius:8px;white-space:nowrap;border:1px solid var(--line2);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.me-ring{width:18px;height:18px;border-radius:50%;background:#3bc6e8;border:3px solid #fff;box-shadow:0 0 0 4px rgba(59,198,232,.3)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(23,34,47,.45);display:none;align-items:flex-end;justify-content:center;z-index:900}
+.modal.on{display:flex}
+.modal .box{background:var(--bg2);border-top-left-radius:20px;border-top-right-radius:20px;width:100%;max-width:560px;padding:18px 18px calc(22px + var(--sb));max-height:92dvh;overflow:auto}
+.modal.center{align-items:center}.modal.center .box{border-radius:18px;margin:16px}
+.modal h3{margin:2px 0 12px;font:600 20px var(--disp)}
+label.l{display:block;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 5px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:13px;font:600 15px var(--sans);min-height:50px}
+.btn.p{background:var(--cyan);color:#06222b;border-color:var(--cyan)}
+.btn.v{background:var(--violet);color:#0c0820;border-color:var(--violet)}
+.btn.gh{background:transparent}
+.btn.r{background:transparent;color:var(--red);border-color:rgba(255,90,77,.4)}
+.btn+.btn{margin-top:9px}
+.seg{display:flex;background:#f6f9fc;border:1px solid var(--line2);border-radius:11px;overflow:hidden;margin-top:4px}
+.seg button{flex:1;padding:11px;font:600 14px var(--sans);color:var(--mute)}
+.seg button.on{background:var(--cyan);color:#06222b}
+.note{font-size:13px;color:var(--mute);line-height:1.5;margin:10px 0}
+.warn{background:rgba(255,178,36,.08);border:1px solid rgba(255,178,36,.3);border-radius:11px;padding:11px 13px;font-size:13px;color:#ffd98a;margin-top:12px}
+.code{font:700 22px var(--mono);letter-spacing:.14em;color:var(--cyan);background:#f6f9fc;border:1px dashed var(--cyan);border-radius:10px;padding:12px;text-align:center;margin-top:6px}
+textarea{width:100%;background:#f6f9fc;color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:11px;font:12px var(--mono);min-height:120px;resize:vertical}
+.toast{position:fixed;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);background:#eef3f9;color:#0f1622;font:600 13px var(--sans);padding:11px 18px;border-radius:30px;z-index:950;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.fab{position:absolute;right:14px;bottom:14px;z-index:500;width:46px;height:46px;border-radius:14px;background:var(--panel);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.privacy{position:absolute;left:14px;right:70px;bottom:16px;z-index:500;background:rgba(255,255,255,.95);border:1px solid var(--line);box-shadow:0 2px 10px rgba(20,40,70,.12);border-radius:12px;padding:9px 12px;font:600 12px var(--sans);color:#0f9f6e;display:flex;align-items:center;gap:8px}
+.privacy.off{color:#c2780a}
+
+/* ===== rare animated backdrop & welcome ===== */
+#bgfx{display:none;position:fixed;inset:0;z-index:0;overflow:hidden;background:
+  radial-gradient(900px 600px at 15% 0%,#12233a,transparent 60%),
+  radial-gradient(900px 700px at 100% 100%,#1a1536,transparent 55%),#0a1019;pointer-events:none}
+#bgfx .aur{position:absolute;border-radius:50%;filter:blur(40px);mix-blend-mode:screen;animation:aurf 22s ease-in-out infinite}
+#bgfx .u1{width:440px;height:440px;background:#2bb6e8;top:-140px;left:-110px;opacity:.5}
+#bgfx .u2{width:400px;height:400px;background:#9b7bff;bottom:-150px;right:-130px;opacity:.45;animation-delay:-7s}
+#bgfx .u3{width:320px;height:320px;background:#2fd57e;top:42%;left:40%;opacity:.28;animation-delay:-13s}
+@keyframes aurf{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(46px,34px) scale(1.18)}}
+#bgfx .topo{position:absolute;inset:-8%;animation:none!important;background-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22600%22%20height%3D%22600%22%20viewBox%3D%220%200%20600%20600%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%252335c6e8%22%20stroke-width%3D%221.4%22%3E%3Cpolygon%20points%3D%22349.0%2C300.0%20355.7%2C314.9%20350.7%2C329.2%20335.3%2C335.3%20317.8%2C330.7%20305.8%2C321.5%20300.0%2C317.0%20294.2%2C321.5%20282.2%2C330.7%20264.7%2C335.3%20249.3%2C329.2%20244.3%2C314.9%20251.0%2C300.0%20263.4%2C290.2%20273.6%2C284.8%20278.7%2C278.7%20282.2%2C269.3%20289.1%2C259.3%20300.0%2C255.0%20310.9%2C259.3%20317.8%2C269.3%20321.3%2C278.7%20326.4%2C284.8%20336.6%2C290.2%20349.0%2C300.0%22/%3E%3Cpolygon%20points%3D%22379.9%2C300.0%20385.0%2C322.8%20374.2%2C342.8%20352.9%2C352.9%20330.6%2C352.9%20313.4%2C349.9%20300.0%2C350.4%20285.3%2C354.9%20267.0%2C357.2%20248.8%2C351.2%20237.1%2C336.3%20234.7%2C317.5%20238.2%2C300.0%20242.0%2C284.5%20244.3%2C267.9%20248.8%2C248.8%20260.4%2C231.5%20279.4%2C223.2%20300.0%2C228.2%20315.3%2C242.8%20324.0%2C258.4%20331.5%2C268.5%20344.3%2C274.4%20363.0%2C283.1%20379.9%2C300.0%22/%3E%3Cpolygon%20points%3D%22402.1%2C300.0%20400.7%2C327.0%20386.3%2C349.8%20365.1%2C365.1%20343.6%2C375.5%20322.7%2C384.9%20300.0%2C393.4%20274.3%2C395.8%20249.7%2C387.1%20232.6%2C367.4%20226.0%2C342.7%20226.0%2C319.8%20225.5%2C300.0%20221.4%2C278.9%20217.9%2C252.6%20223.5%2C223.5%20242.6%2C200.6%20271.3%2C193.0%20300.0%2C201.9%20321.5%2C219.8%20336.5%2C236.8%20351.2%2C248.8%20369.9%2C259.7%20389.6%2C276.0%20402.1%2C300.0%22/%3E%3Cpolygon%20points%3D%22421.2%2C300.0%20410.6%2C329.6%20393.2%2C353.8%20374.8%2C374.8%20355.7%2C396.5%20331.8%2C418.6%20300.0%2C434.0%20264.1%2C433.9%20233.3%2C415.6%20215.0%2C385.0%20208.7%2C352.7%20207.2%2C324.9%20203.0%2C300.0%20196.3%2C272.2%20194.6%2C239.1%20206.1%2C206.1%20232.2%2C182.5%20266.4%2C174.5%20300.0%2C180.2%20328.9%2C192.3%20354.6%2C205.4%20380.0%2C220.0%20403.5%2C240.2%20419.0%2C268.1%20421.2%2C300.0%22/%3E%3Cpolygon%20points%3D%22442.8%2C300.0%20425.1%2C333.5%20405.6%2C361.0%20388.1%2C388.1%20368.2%2C418.1%20339.3%2C446.5%20300.0%2C463.1%20257.3%2C459.5%20221.2%2C436.4%20197.6%2C402.4%20184.2%2C366.9%20174.8%2C333.6%20166.6%2C300.0%20163.3%2C263.4%20171.5%2C225.8%20194.1%2C194.1%20227.1%2C173.8%20263.8%2C165.1%20300.0%2C163.3%20336.2%2C164.9%20374.1%2C171.7%20410.9%2C189.1%20438.7%2C219.9%20449.7%2C259.9%20442.8%2C300.0%22/%3E%3Cpolygon%20points%3D%22467.6%2C300.0%20449.9%2C340.2%20430.5%2C375.3%20410.0%2C410.0%20383.1%2C443.9%20345.6%2C470.2%20300.0%2C480.6%20254.0%2C471.8%20214.4%2C448.3%20182.7%2C417.3%20156.6%2C382.8%20135.1%2C344.2%20122.5%2C300.0%20125.5%2C253.2%20146.8%2C211.5%20181.8%2C181.8%20221.8%2C164.6%20261.0%2C154.4%20300.0%2C145.7%20343.0%2C139.4%20390.6%2C143.2%20435.3%2C164.7%20466.2%2C204.1%20476.1%2C252.8%20467.6%2C300.0%22/%3E%3Cpolygon%20points%3D%22492.4%2C300.0%20482.3%2C348.9%20465.7%2C395.6%20439.5%2C439.5%20400.9%2C474.7%20352.0%2C493.9%20300.0%2C494.2%20251.9%2C479.7%20209.2%2C457.3%20169.2%2C430.8%20130.6%2C397.8%2098.6%2C354.0%2083.2%2C300.0%2091.6%2C244.2%20122.5%2C197.5%20165.9%2C165.9%20211.4%2C146.5%20255.0%2C132.1%20300.0%2C119.5%20350.1%2C113.0%20403.0%2C121.5%20449.9%2C150.1%20481.3%2C195.3%20494.1%2C248.0%20492.4%2C300.0%22/%3E%3Cpolygon%20points%3D%22515.0%2C300.0%20515.4%2C357.7%20501.9%2C416.6%20469.3%2C469.3%20418.7%2C505.7%20358.7%2C519.2%20300.0%2C512.6%20247.8%2C494.7%20200.1%2C473.0%20152.8%2C447.2%20107.0%2C411.4%2071.6%2C361.2%2057.5%2C300.0%2069.4%2C238.2%20102.6%2C186.0%20147.0%2C147.0%20195.0%2C118.2%20245.3%2C96.0%20300.0%2C82.2%20358.2%2C82.9%20413.6%2C103.2%20458.4%2C141.6%20488.5%2C191.2%20506.1%2C244.8%20515.0%2C300.0%22/%3E%3Cpolygon%20points%3D%22537.9%2C300.0%20544.1%2C365.4%20530.3%2C433.0%20491.5%2C491.5%20432.6%2C529.7%20365.3%2C543.6%20300.0%2C538.5%20240.3%2C522.9%20183.9%2C501.0%20129.9%2C470.1%2083.1%2C425.2%2052.4%2C366.3%2044.5%2C300.0%2058.6%2C235.3%2088.5%2C177.9%20128.2%2C128.2%20176.2%2C85.6%20234.0%2C53.7%20300.0%2C39.8%20366.9%2C50.2%20424.9%2C83.7%20468.1%2C131.9%20498.1%2C185.6%20520.7%2C240.9%20537.9%2C300.0%22/%3E%3Cpolygon%20points%3D%22566.0%2C300.0%20569.3%2C372.2%20548.6%2C443.6%20503.3%2C503.3%20440.5%2C543.4%20370.6%2C563.6%20300.0%2C568.2%20230.2%2C560.3%20162.4%2C538.3%20101.8%2C498.2%2056.9%2C440.3%2034.6%2C371.1%2034.4%2C300.0%2050.1%2C233.0%2075.6%2C170.4%20110.5%2C110.5%20159.2%2C56.2%20224.2%2C17.0%20300.0%2C3.8%20374.8%2C20.9%20437.3%2C62.1%20484.0%2C116.0%20518.8%2C173.7%20546.6%2C233.9%20566.0%2C300.0%22/%3E%3Cpolygon%20points%3D%22601.6%2C300.0%20594.6%2C378.9%20562.0%2C451.3%20509.3%2C509.3%20445.2%2C551.4%20375.1%2C580.2%20300.0%2C597.0%20220.3%2C597.5%20141.4%2C574.7%2074.5%2C525.5%2030.6%2C455.5%2013.2%2C376.8%2016.7%2C300.0%2032.4%2C228.3%2056.3%2C159.3%2092.0%2C92.0%20145.6%2C32.6%20217.7%2C-7.2%20300.0%2C-18.1%20380.2%2C0.6%20449.4%2C41.2%20505.7%2C94.3%20551.1%2C155.0%20584.9%2C223.7%20601.6%2C300.0%22/%3E%3Cpolygon%20points%3D%22639.9%2C300.0%20621.5%2C386.1%20577.5%2C460.2%20518.3%2C518.3%20452.2%2C563.6%20380.3%2C599.6%20300.0%2C623.8%20212.3%2C627.2%20126.2%2C601.0%2055.1%2C544.9%209.0%2C468.0%20-11.3%2C383.4%20-12.2%2C300.0%200.3%2C219.7%2026.3%2C142.0%2070.0%2C70.0%20134.0%2C12.5%20213.9%2C-21.4%20300.0%2C-28.1%20383.4%2C-11.2%20460.0%2C22.9%20528.9%2C71.1%20587.2%2C134.2%20627.3%2C212.3%20639.9%2C300.0%22/%3E%3C/g%3E%3C/svg%3E');background-size:760px 760px;opacity:.10;animation:topodrift 60s linear infinite}
+@keyframes topodrift{from{transform:translate(0,0)}to{transform:translate(-120px,-90px)}}
+#bgfx .grid{position:absolute;inset:0;opacity:.05;background-image:linear-gradient(#cfe8ff 1px,transparent 1px),linear-gradient(90deg,#cfe8ff 1px,transparent 1px);background-size:44px 44px}
+#app{position:relative;z-index:1;background:var(--bg)}
+header{background:#fff!important}
+.share{background:#fff!important}
+.sheet{background:#fff!important}
+/* welcome overlay */
+#welcome{position:fixed;inset:0;z-index:850;display:none;flex-direction:column;overflow:hidden;background:radial-gradient(760px 520px at 15% 0%,#e3f4fb,transparent 62%),radial-gradient(760px 560px at 100% 100%,#efe9ff,transparent 58%),#ffffff}
+#welcome.on{display:flex}
+#welcome .fx{position:absolute;inset:0;z-index:0}
+#welcome .hero{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px 6px;text-align:center}
+.orbit{position:relative;width:230px;height:230px;margin-bottom:6px}
+.orbit .ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(14,165,196,.4)}
+.orbit .ring.r2{inset:30px;border-color:rgba(155,123,255,.25)}
+.radar{position:absolute;inset:14px;border-radius:50%;background:conic-gradient(from 0deg,rgba(59,198,232,.45),rgba(59,198,232,0) 70%);animation:spin 6s linear infinite}
+.radar::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 40px rgba(59,198,232,.25)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:26px;background:linear-gradient(135deg,#3bc6e8,#9b7bff);display:flex;align-items:center;justify-content:center;font:800 46px var(--disp);color:#071018;box-shadow:0 0 44px rgba(59,198,232,.5),0 10px 30px rgba(0,0,0,.5)}
+@keyframes corepulse{0%,100%{opacity:.92}50%{opacity:1}}
+.core{animation:corepulse 3s ease-in-out infinite}
+.spin{position:absolute;inset:0;animation:spin 16s linear infinite}
+.spin.rev{animation-duration:22s;animation-direction:reverse}
+.pin{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px;border-radius:50% 50% 50% 4px;transform-origin:center;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.pin b{font:700 18px var(--disp);color:#071018}
+.pin .halo{position:absolute;inset:-6px;border-radius:inherit;border:2px solid currentColor;opacity:.4;animation:halo 2.4s ease-out infinite}
+@keyframes halo{0%{transform:scale(.8);opacity:.5}100%{transform:scale(1.5);opacity:0}}
+#welcome h1{font:600 52px/1 var(--disp);margin:10px 0 2px;letter-spacing:.02em;background:linear-gradient(90deg,#0891b2,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+#welcome .tl{font-size:17px;color:#5f6e81;max-width:30ch;line-height:1.45}
+#welcome .card{position:relative;z-index:2;background:#fff;border-top:1px solid var(--line);border-top-left-radius:26px;border-top-right-radius:26px;padding:20px 20px calc(24px + var(--sb));box-shadow:0 -14px 40px rgba(20,40,70,.12)}
+
+</style>
+</head>
+<body>
+<div id="bgfx"><div class="topo"></div><div class="grid"></div><div class="aur u1"></div><div class="aur u2"></div><div class="aur u3"></div></div>
+<div id="welcome"></div>
+<div id="app">
+  <header>
+    <div class="logo">N</div>
+    <div class="brand"><b>NADI</b><span id="famName">Peta Keluarga</span></div>
+    <div class="sp"></div>
+    <div class="mode" id="modeTag">DEMO</div>
+    <button class="iconbtn" id="btnHelp" aria-label="Cara guna" style="font:800 19px var(--disp);color:var(--cyan)">?</button>
+    <button class="iconbtn" id="btnSet" aria-label="Tetapan"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#93a4bd" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
+  </header>
+
+  <div id="map">
+    <div class="privacy" id="privacy">● Anda sedang berkongsi lokasi</div>
+    <button class="fab" id="btnLayer" aria-label="Lapisan peta" style="bottom:70px"><span id="layerLbl" style="font-size:20px">⛰️</span></button>
+    <button class="fab" id="btnCenter" aria-label="Ke tengah"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#eef3f9" stroke-width="2"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v3.2M12 18.8V22M2 12h3.2M18.8 12H22"/></svg></button>
+  </div>
+
+  <div class="share">
+    <div class="shareRow">
+      <div class="me"><b id="meName">Saya</b><span id="meCoord">Menunggu GPS…</span></div>
+      <button class="toggle on" id="shareToggle" aria-label="Kongsi lokasi"><i></i></button>
+    </div>
+    <div class="statusbar" id="statusbar"></div>
+  </div>
+
+  <div class="sheet" id="sheet"><div class="grip"></div><div id="memList"></div></div>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const BRU = [4.9031, 114.9398];
+const STATUS = [{ k: 'rumah', e: '🏠', t: 'Di rumah' }, { k: 'kerja', e: '💼', t: 'Bekerja' }, { k: 'shopping', e: '🛍️', t: 'Shopping' }, { k: 'jogging', e: '🏃', t: 'Jogging' }, { k: 'sekolah', e: '🎓', t: 'Sekolah' }, { k: 'jalan', e: '🚗', t: 'Dalam perjalanan' }, { k: 'masjid', e: '🕌', t: 'Masjid' }, { k: 'makan', e: '🍽️', t: 'Makan' }];
+const COLORS = ['#3bc6e8', '#36d57e', '#ffb224', '#ff5a4d', '#9b7bff', '#ff7fb0', '#5ad1c4', '#f0a35e'];
+const LSK = 'nadi.v1';
+
+const ROSTER = [
+  { name: 'Surzana', num: '+60134698538' },
+  { name: 'Ainun', num: '+6737108578' },
+  { name: 'Hamizan', num: '+6738819881' },
+  { name: 'Hamiz', num: '+6738645755' },
+  { name: 'Balqis', num: '+6738902326' },
+];
+const DEF = () => ({ name: '', uid: 'u' + Math.random().toString(36).slice(2, 9), fam: 'BUJANG', status: 'rumah', sharing: true, fbConfig: '', demo: true, layer: 'jalan', roster: ROSTER.map(r => ({ name: r.name, num: r.num })) });
+let S = DEF();
+try { const s = JSON.parse(localStorage.getItem(LSK) || 'null'); if (s) S = Object.assign(DEF(), s); } catch (e) {}
+if (!S.roster || !S.roster.length) S.roster = ROSTER.map(r => ({ name: r.name, num: r.num }));
+function save() { try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} }
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1800); }
+function modal(h, center) { $('mbox').innerHTML = h; $('modal').classList.toggle('center', !!center); $('modal').classList.add('on'); }
+function closeModal() { $('modal').classList.remove('on'); }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+/* ---------- map ---------- */
+const BASEMAPS = {
+  topo:  { t: 'Topografi', e: '\u26F0\uFE0F', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', opt: { maxZoom: 19, attribution: 'Tiles \u00A9 Esri' } },
+  sat:   { t: 'Satelit',   e: '\uD83D\uDEF0\uFE0F', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt: { maxZoom: 19, attribution: 'Tiles \u00A9 Esri' } },
+  jalan: { t: 'Jalan',     e: '\uD83D\uDEE3\uFE0F', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', opt: { maxZoom: 19, attribution: 'Tiles \u00A9 Esri' } },
+  osm:   { t: 'OpenStreetMap', e: '\uD83D\uDDFA\uFE0F', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', opt: { maxZoom: 19, subdomains: 'abc', attribution: '\u00A9 OpenStreetMap' } },
+  gelap: { t: 'Gelap',     e: '\uD83C\uDF11', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', opt: { maxZoom: 19, subdomains: 'abcd', attribution: '\u00A9 OSM, \u00A9 CARTO' } },
+};
+let map = null, markers = {}, firstFit = true, baseLayer = null;
+function initMap() {
+  if (typeof L === 'undefined') { mapNote('Peta perlukan sambungan internet. Senarai keluarga di bawah tetap berfungsi.'); return; }
+  try {
+    map = L.map('map', { zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, preferCanvas: true }).setView(BRU, 12);
+    L.control.zoom({ position: 'topleft' }).addTo(map);
+    L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
+    setBase(S.layer || 'topo');
+  } catch (e) { map = null; mapNote('Peta tidak dapat dimuat. Senarai keluarga di bawah tetap berfungsi.'); }
+}
+function setBase(key) {
+  if (!map) return; const bm = BASEMAPS[key] || BASEMAPS.topo;
+  if (baseLayer) map.removeLayer(baseLayer);
+  baseLayer = L.tileLayer(bm.url, bm.opt).addTo(map); baseLayer.bringToBack();
+  S.layer = key; save(); const lb = $('layerLbl'); if (lb) lb.textContent = bm.e;
+}
+function layerMenu() {
+  modal('<h3>Lapisan peta</h3>' + Object.keys(BASEMAPS).map(k => `<button class="btn ${S.layer === k ? 'p' : 'gh'}" data-bm="${k}" style="justify-content:flex-start;gap:12px;margin-bottom:8px"><span style="font-size:20px">${BASEMAPS[k].e}</span> ${BASEMAPS[k].t}</button>`).join(''), true);
+  $('mbox').querySelectorAll('[data-bm]').forEach(b => b.onclick = () => { setBase(b.dataset.bm); closeModal(); toast('Lapisan: ' + BASEMAPS[b.dataset.bm].t); });
+}
+function mapNote(t) { const n = document.createElement('div'); n.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#64748f;font:600 14px var(--sans);z-index:0'; n.textContent = t; $('map').appendChild(n); }
+function colorFor(uid) { let h = 0; for (const c of uid) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; }
+function initials(n) { const p = (n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase(); }
+function stEmoji(k) { const s = STATUS.find(x => x.k === k); return s ? s.e : '📍'; }
+function pinHtml(m, me) {
+  const col = me ? '#3bc6e8' : colorFor(m.uid);
+  return `<div class="pin"><div class="nm">${esc(m.name)}${me ? ' (saya)' : ''}</div><div class="bub" style="background:${col}"><span>${esc(initials(m.name))}</span></div></div>`;
+}
+function upsertMarker(m, me) {
+  if (!map) return;
+  const ll = [m.lat, m.lon];
+  const icon = L.divIcon({ html: pinHtml(m, me), className: '', iconSize: [40, 48], iconAnchor: [20, 48] });
+  if (markers[m.uid]) markers[m.uid].setLatLng(ll).setIcon(icon);
+  else markers[m.uid] = L.marker(ll, { icon }).addTo(map).on('click', () => focusMember(m.uid));
+}
+
+/* ---------- members state ---------- */
+let members = {};   // uid -> {uid,name,lat,lon,status,batt,t}
+let me = { lat: null, lon: null, acc: null };
+
+function render() {
+  // me
+  $('meName').textContent = (S.name || 'Saya') + ' · ' + (STATUS.find(s => s.k === S.status) || {}).t;
+  $('meCoord').textContent = me.lat != null ? (GEfmt(me.lat, me.lon) + (me.acc ? '  ±' + me.acc.toFixed(0) + ' m' : '')) : 'Menunggu GPS…';
+  $('shareToggle').classList.toggle('on', S.sharing);
+  $('privacy').textContent = S.sharing ? '● Anda sedang berkongsi lokasi' : '● Perkongsian dihentikan';
+  $('privacy').classList.toggle('off', !S.sharing);
+  // markers
+  const live = Object.values(members);
+  const seen = {};
+  live.forEach(m => { if (m.lat != null) { upsertMarker(m, m.uid === S.uid); seen[m.uid] = 1; } });
+  Object.keys(markers).forEach(uid => { if (!seen[uid]) { map && map.removeLayer(markers[uid]); delete markers[uid]; } });
+  // list
+  const others = live.filter(m => m.uid !== S.uid);
+  const liveNames = {}; others.forEach(m => liveNames[(m.name || '').toLowerCase()] = 1);
+  const liveCards = others.map(m => ({ m, d: (me.lat != null && m.lat != null) ? dist(me.lat, me.lon, m.lat, m.lon) : null }))
+    .sort((a, b) => (a.d == null ? 1e12 : a.d) - (b.d == null ? 1e12 : b.d))
+    .map(({ m, d }) => {
+      const col = colorFor(m.uid), low = m.batt != null && m.batt <= 20;
+      return `<div class="mem" data-uid="${m.uid}"><div class="av" style="background:${col}">${esc(initials(m.name))}<div class="st">${stEmoji(m.status)}</div></div>
+        <div class="info"><b>${esc(m.name)} <span style="font:600 10px var(--mono);color:#36d57e">\u25CF LANGSUNG</span></b><div class="d">${(STATUS.find(s => s.k === m.status) || {}).t || 'Dalam talian'} · <span class="batt ${low ? 'low' : ''}">${m.batt != null ? m.batt + '%' : '—'}</span></div></div>
+        <div class="right"><div class="dist">${d != null ? fmtDist(d) : '—'}</div><div class="ago">${ago(m.t)}</div></div></div>`;
+    });
+  const rosterCards = (S.roster || []).filter(r => r.name && (r.name || '').toLowerCase() !== (S.name || '').toLowerCase() && !liveNames[(r.name || '').toLowerCase()])
+    .map(r => `<div class="mem"><div class="av" style="background:${colorFor(r.name)};opacity:.85">${esc(initials(r.name))}</div>
+      <div class="info"><b>${esc(r.name)}</b><div class="d">Ketuk untuk minta lokasi langsung</div></div>
+      <div class="right"><button class="btn sm" style="width:auto;padding:8px 12px;min-height:38px" data-wa="${esc(r.num)}">\uD83D\uDCCD WA</button></div></div>`);
+  $('memList').innerHTML = (liveCards.join('') + rosterCards.join('')) || `<div class="emptyfam">Tiada ahli. Tambah di Tetapan.</div>`;
+}
+function reqLoc(num) {
+  const t = 'Assalamualaikum. Boleh kongsi *lokasi langsung* (Live Location) di WhatsApp untuk pantau perjalanan keluarga kita? \u2014 NADI';
+  window.open('https://wa.me/' + String(num).replace(/\D/g, '') + '?text=' + encodeURIComponent(t), '_blank');
+}
+function focusMember(uid) { const m = members[uid]; if (m && m.lat != null && map) map.setView([m.lat, m.lon], Math.max(map.getZoom(), 15), { animate: true }); }
+$('memList').addEventListener('click', e => { const w = e.target.closest('[data-wa]'); if (w) { reqLoc(w.dataset.wa); return; } const el = e.target.closest('[data-uid]'); if (el) focusMember(el.dataset.uid); });
+
+/* ---------- geo helpers ---------- */
+const D2R = Math.PI / 180;
+function dist(a, b, c, d) { const p1 = a * D2R, p2 = c * D2R, dp = (c - a) * D2R, dl = (d - b) * D2R; const x = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2; return 6371008 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }
+function fmtDist(m) { return m < 1000 ? m.toFixed(0) + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km'; }
+function GEfmt(la, lo) { const f = (v, lat) => { const h = v < 0 ? (lat ? 'S' : 'W') : (lat ? 'N' : 'E'); v = Math.abs(v); const d = Math.floor(v), m = (v - d) * 60; return d + '°' + m.toFixed(3) + "'" + h; }; return f(la, true) + ' ' + f(lo, false); }
+function ago(t) { if (!t) return ''; const s = (Date.now() - t) / 1000; if (s < 15) return 'kini'; if (s < 60) return s.toFixed(0) + ' s lalu'; if (s < 3600) return (s / 60).toFixed(0) + ' min lalu'; return (s / 3600).toFixed(0) + ' j lalu'; }
+
+/* ---------- my location ---------- */
+let watchId = null, battLevel = null;
+if (navigator.getBattery) navigator.getBattery().then(b => { battLevel = Math.round(b.level * 100); b.addEventListener('levelchange', () => battLevel = Math.round(b.level * 100)); }).catch(() => {});
+function insecureCtx() { return !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'); }
+function startGeo() {
+  if (!navigator.geolocation) { toast('Peranti tiada GPS.'); return; }
+  if (insecureCtx()) { const c = $('meCoord'); if (c) c.textContent = '\u26A0 GPS disekat \u2014 buka melalui pautan https'; }
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(p => {
+    me = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+    members[S.uid] = { uid: S.uid, name: S.name || 'Saya', lat: me.lat, lon: me.lon, status: S.status, batt: battLevel, t: Date.now() };
+    if (firstFit) { firstFit = false; map && map.setView([me.lat, me.lon], 15); }
+    pushMe(); render();
+  }, e => { if (e.code === 1) toast(insecureCtx() ? 'GPS disekat kerana fail dibuka terus. Buka NADI melalui pautan https.' : 'Benarkan akses lokasi.'); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+
+/* ---------- backend: demo vs firebase ---------- */
+let backend = null;
+function setMode() {
+  const live = backend && backend.kind === 'fb';
+  $('modeTag').textContent = live ? 'LANGSUNG' : 'WHATSAPP';
+  $('modeTag').classList.toggle('live', !!live);
+  $('famName').textContent = S.fam ? 'Keluarga ' + S.fam : 'Peta Keluarga';
+}
+function pushMe() {
+  if (!S.sharing) { if (backend && backend.remove) backend.remove(S.uid); return; }
+  if (me.lat == null) return;
+  const rec = { uid: S.uid, name: S.name || 'Saya', lat: me.lat, lon: me.lon, status: S.status, batt: battLevel, t: Date.now() };
+  if (backend && backend.push) backend.push(rec);
+}
+/* ---- Demo backend: simulated family moving around Brunei ---- */
+function demoBackend() {
+  render();
+  return { kind: 'demo', stop() {}, push() {}, remove() {} };
+}
+/* ---- Firebase backend (Realtime Database) ---- */
+function fbBackend(cfg, fam) {
+  if (!window.firebase || !firebase.database) throw new Error('SDK');
+  let appF; try { appF = firebase.app('nadi'); } catch (e) { appF = firebase.initializeApp(cfg, 'nadi'); }
+  const db = appF.database();
+  const ref = db.ref('families/' + fam + '/members');
+  const myRef = ref.child(S.uid);
+  const onVal = snap => {
+    const v = snap.val() || {};
+    Object.keys(members).forEach(uid => { if (!uid.startsWith('demo') && uid !== S.uid && !v[uid]) delete members[uid]; });
+    Object.keys(v).forEach(uid => { members[uid] = v[uid]; });
+    render();
+  };
+  const be = { kind: 'fb', ready: false, stop() { ref.off('value', onVal); }, push() {}, remove() {} };
+  let started = false;
+  const start = () => {
+    if (started) return; started = true;
+    ref.on('value', onVal, err => { toast('Akses ditolak — semak peraturan keselamatan Firebase.'); });
+    try { myRef.onDisconnect().remove(); } catch (e) {}
+    be.push = rec => { myRef.set(rec).catch(() => {}); };
+    be.remove = () => { myRef.remove().catch(() => {}); };
+    be.ready = true;
+    if (me.lat != null && S.sharing) be.push({ uid: S.uid, name: S.name || 'Saya', lat: me.lat, lon: me.lon, status: S.status, batt: battLevel, t: Date.now() });
+    render();
+  };
+  if (appF.auth) { appF.auth().signInAnonymously().then(start).catch(() => { toast('Sila hidupkan log masuk Anonymous di Firebase.'); start(); }); }
+  else start();
+  return be;
+}
+function connect() {
+  if (backend && backend.stop) backend.stop();
+  Object.keys(members).forEach(u => delete members[u]);
+  Object.keys(markers).forEach(uid => { map && map.removeLayer(markers[uid]); delete markers[uid]; });
+  let cfg = null;
+  if (S.fbConfig.trim()) { try { cfg = parseConfig(S.fbConfig); } catch (e) { toast('Config Firebase tidak sah — guna demo.'); } }
+  if (cfg && S.fam) {
+    loadFirebase().then(() => { try { backend = fbBackend(cfg, S.fam); S.demo = false; } catch (e) { toast('Gagal sambung Firebase — guna demo.'); backend = demoBackend(); } setMode(); if (me.lat != null) pushMe(); render(); })
+      .catch(() => { toast('SDK Firebase tak dapat dimuat — guna demo.'); backend = demoBackend(); setMode(); });
+  } else { backend = demoBackend(); setMode(); }
+  if (me.lat != null) members[S.uid] = { uid: S.uid, name: S.name || 'Saya', lat: me.lat, lon: me.lon, status: S.status, batt: battLevel, t: Date.now() };
+  render();
+}
+function parseConfig(txt) {
+  txt = txt.trim();
+  const m = txt.match(/\{[\s\S]*\}/); if (m) txt = m[0];
+  // tolerate JS object literal
+  let o; try { o = JSON.parse(txt); } catch (e) { o = (new Function('return (' + txt + ')'))(); }
+  if (!o.databaseURL && o.projectId) o.databaseURL = 'https://' + o.projectId + '-default-rtdb.firebaseio.com';
+  if (!o.apiKey || !o.databaseURL) throw new Error('missing');
+  return o;
+}
+let fbLoading = null;
+function loadFirebase() {
+  if (window.firebase && firebase.database && firebase.auth) return Promise.resolve();
+  if (fbLoading) return fbLoading;
+  const add = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  fbLoading = add(V + 'firebase-app-compat.js').then(() => add(V + 'firebase-database-compat.js')).then(() => add(V + 'firebase-auth-compat.js'));
+  return fbLoading;
+}
+
+/* ---------- controls ---------- */
+$('shareToggle').onclick = () => { S.sharing = !S.sharing; save(); if (S.sharing) pushMe(); else if (backend && backend.remove) backend.remove(S.uid); render(); toast(S.sharing ? 'Perkongsian dihidupkan.' : 'Perkongsian dihentikan — anda tak kelihatan.'); };
+$('btnLayer').onclick = layerMenu;
+$('btnCenter').onclick = () => { if (me.lat != null) map.setView([me.lat, me.lon], 15, { animate: true }); else if (Object.values(members)[0]) { const m = Object.values(members).find(x => x.lat != null); if (m) map.setView([m.lat, m.lon], 13); } };
+function renderStatus() {
+  $('statusbar').innerHTML = STATUS.map(s => `<button data-st="${s.k}" class="${S.status === s.k ? 'on' : ''}">${s.e} ${s.t}</button>`).join('');
+}
+$('statusbar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; S.status = b.dataset.st; save(); renderStatus(); if (members[S.uid]) members[S.uid].status = S.status; pushMe(); render(); });
+
+/* ---------- settings / onboarding ---------- */
+function setupModal(first) {
+  modal(`<h3>${first ? 'Selamat datang ke NADI' : 'Tetapan'}</h3>
+  <label class="l">Nama anda</label><input id="sName" value="${esc(S.name)}" placeholder="cth. Ayah">
+  <label class="l">Kod keluarga</label>
+  <div style="display:flex;gap:8px"><input id="sFam" value="${esc(S.fam)}" placeholder="cth. BUJANG-2026" style="text-transform:uppercase"><button class="btn" id="sGen" style="width:auto;white-space:nowrap;padding:0 14px">Jana</button></div>
+  <p class="note">Semua ahli keluarga guna <b>kod yang sama</b> untuk melihat satu sama lain. Kongsi kod ini melalui WhatsApp.</p>
+  <label class="l">Cara sambung</label>
+  <div class="seg" id="sSeg"><button data-m="demo" class="${!usingFB() ? 'on' : ''}">Demo</button><button data-m="fb" class="${usingFB() ? 'on' : ''}">Firebase (sebenar)</button></div>
+  <div id="fbWrap" style="display:${usingFB() ? 'block' : 'none'}">
+    <label class="l">Firebase config (tampal di sini)</label>
+    <textarea id="sCfg" placeholder='{ "apiKey": "…", "projectId": "…", "databaseURL": "https://…firebaseio.com" }'>${esc(S.fbConfig)}</textarea>
+    <button class="btn gh" id="sHelp" style="margin-top:8px">📖 Cara dapatkan config percuma (5 min)</button>
+  </div>
+  <div class="warn">Semua ahli berkongsi lokasi secara sukarela. Setiap orang boleh matikan perkongsian pada bila-bila masa. Lokasi disimpan hanya untuk keluarga anda.</div>
+  <button class="btn p" id="sSave" style="margin-top:14px">${first ? 'Mula' : 'Simpan'}</button>
+  ${first ? '' : '<button class="btn r" id="sLeave" style="margin-top:9px">Keluar keluarga &amp; padam saya</button>'}`);
+  const seg = $('sSeg'); seg.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('fbWrap').style.display = b.dataset.m === 'fb' ? 'block' : 'none'; };
+  $('sGen').onclick = () => { $('sFam').value = genCode(); };
+  $('sHelp').onclick = fbHelp;
+  $('sSave').onclick = () => {
+    S.name = $('sName').value.trim(); S.fam = $('sFam').value.trim().toUpperCase().replace(/\s+/g, '-');
+    const fb = seg.querySelector('.on').dataset.m === 'fb';
+    S.fbConfig = fb ? $('sCfg').value.trim() : S.fbConfig; S.demo = !fb;
+    if (!S.name) return toast('Isi nama anda.');
+    save(); closeModal(); if (members[S.uid]) members[S.uid].name = S.name; startGeo(); connect(); renderStatus();
+  };
+  if (!first) $('sLeave').onclick = () => { if (backend && backend.remove) backend.remove(S.uid); S.fam = ''; save(); closeModal(); toast('Anda telah keluar.'); connect(); };
+}
+function usingFB() { return !!(S.fbConfig && S.fbConfig.trim()) && !S.demo; }
+function commitSetup(name, fam, fb, cfg) {
+  if (!name) { toast('Isi nama anda.'); return false; }
+  S.name = name; S.fam = (fam || '').toUpperCase().replace(/\\s+/g, '-'); S.fbConfig = fb ? cfg : S.fbConfig; S.demo = !fb;
+  save(); if (members[S.uid]) members[S.uid].name = S.name; startGeo(); connect(); renderStatus(); return true;
+}
+function welcomeFX() {
+  const FAM = [['H', '#36d57e'], ['H', '#ffb224'], ['B', '#9b7bff'], ['A', '#3bc6e8']];
+  const pins = FAM.map((f, i) => { const ang = i * 90; const rad = 100; const x = Math.cos(ang * Math.PI / 180) * rad, y = Math.sin(ang * Math.PI / 180) * rad; return `<div class="pin" style="color:${f[1]};background:${f[1]};transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(45deg)"><b style="transform:rotate(-45deg)">${f[0]}</b><div class="halo"></div></div>`; }).join('');
+  return `<div class="fx"><div class="topo"></div><div class="grid"></div><div class="aur u1"></div><div class="aur u2"></div><div class="aur u3"></div></div>
+  <div class="hero"><div class="orbit"><div class="ring"></div><div class="ring r2"></div><div class="radar"></div><div class="spin">${pins}</div><div class="core">N</div></div>
+  <h1>NADI</h1><div class="tl">Lihat di mana semua orang tersayang — satu peta, satu keluarga.</div></div>`;
+}
+function showWelcome() {
+  const w = $('welcome');
+  w.innerHTML = welcomeFX() + `<div class="card">
+    <label class="l">Nama anda</label><input id="wName" value="${esc(S.name)}" placeholder="cth. Ayah">
+    <label class="l">Kod keluarga</label>
+    <div style="display:flex;gap:8px"><input id="wFam" value="${esc(S.fam)}" placeholder="cth. BUJANG-2026" style="text-transform:uppercase"><button class="btn" id="wGen" style="width:auto;white-space:nowrap;padding:0 16px">Jana</button></div>
+    <p class="note">Semua ahli guna <b>kod yang sama</b>. Kongsi melalui WhatsApp selepas ini.</p>
+    <div class="seg" id="wSeg"><button data-m="demo" class="on">WhatsApp (mudah)</button><button data-m="fb">Firebase (peta penuh)</button></div>
+    <div id="wFbWrap" style="display:none"><label class="l">Firebase config</label><textarea id="wCfg" placeholder='{ "apiKey": "…", "databaseURL": "https://…firebaseio.com" }'></textarea><button class="btn gh" id="wHelp" style="margin-top:8px">📖 Cara dapatkan config percuma</button></div>
+    <button class="btn p" id="wStart" style="margin-top:14px">Mula →</button></div>`;
+  w.classList.add('on');
+  const seg = $('wSeg'); seg.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('wFbWrap').style.display = b.dataset.m === 'fb' ? 'block' : 'none'; };
+  $('wGen').onclick = () => $('wFam').value = genCode();
+  $('wHelp').onclick = () => { w.classList.remove('on'); fbHelp(); };
+  $('wStart').onclick = () => { const fb = seg.querySelector('.on').dataset.m === 'fb'; if (commitSetup($('wName').value.trim(), $('wFam').value.trim(), fb, ($('wCfg') || {}).value || '')) { w.classList.remove('on'); setMode(); } };
+}
+function genCode() { const w = ['BINTANG', 'SURIA', 'BAHTERA', 'MUTIARA', 'CEMPAKA', 'SATRIA', 'KENANGA']; return w[Math.floor(Math.random() * w.length)] + '-' + Math.floor(1000 + Math.random() * 9000); }
+$('btnSet').onclick = () => setupModal(false);
+
+function fbHelp() {
+  modal(`<h3>Dapatkan Firebase percuma</h3>
+  <ol style="color:var(--mute);font-size:14px;line-height:1.7;padding-left:20px">
+  <li>Pergi ke <b style="color:var(--cyan)">console.firebase.google.com</b> (log masuk Google).</li>
+  <li>Klik <b>Add project</b> → beri nama (cth. keluarga-kami) → teruskan (boleh matikan Analytics).</li>
+  <li>Di menu kiri: <b>Build → Realtime Database → Create Database</b>. Pilih lokasi (Singapore paling dekat), mula dalam <b>test mode</b>.</li>
+  <li>Klik ikon gear → <b>Project settings</b> → tatal ke <b>Your apps</b> → klik ikon <b>&lt;/&gt;</b> (Web) → daftar app.</li>
+  <li>Salin blok <b>firebaseConfig = { … }</b> dan tampal ke dalam NADI.</li>
+  </ol>
+  <div class="warn">Selepas test mode (30 hari), pasang <b>peraturan keselamatan</b> supaya hanya ahli yang log masuk boleh baca lokasi keluarga.</div>
+  <button class="btn v" id="hRules" style="margin-top:10px">\uD83D\uDD12 Peraturan keselamatan (salin)</button>
+  <button class="btn p" id="hBack" style="margin-top:9px">Faham</button>`);
+  $('hRules').onclick = showRules;
+  $('hBack').onclick = () => { if (!S.name || !S.fam) showWelcome(); else setupModal(false); };
+}
+
+/* ---------- share invite ---------- */
+function showRules() {
+  const RULES = "{\n  \"rules\": {\n    \"families\": {\n      \"$fam\": {\n        \".read\": \"auth != null\",\n        \".write\": \"auth != null\"\n      }\n    }\n  }\n}";
+  modal(`<h3>Peraturan keselamatan</h3>
+  <p class="note">Dua langkah supaya hanya ahli keluarga (yang log masuk) boleh melihat lokasi:</p>
+  <p class="note"><b style="color:var(--ink)">1. Hidupkan log masuk Anonymous</b><br>Firebase Console \u2192 <b>Build \u2192 Authentication \u2192 Get started \u2192 Sign-in method \u2192 Anonymous \u2192 Enable</b>.</p>
+  <p class="note"><b style="color:var(--ink)">2. Tampal peraturan ini</b><br><b>Realtime Database \u2192 Rules</b>, ganti dengan ini, kemudian <b>Publish</b>:</p>
+  <textarea id="rJson" readonly style="min-height:150px">${esc(RULES)}</textarea>
+  <button class="btn p" id="rCopy" style="margin-top:10px">Salin peraturan</button>
+  <div class="warn">Pilih <b>kod keluarga yang sukar diteka</b> supaya keluarga lain tak terjumpa data anda.</div>
+  <button class="btn gh" id="rBack" style="margin-top:9px">Tutup</button>`);
+  $('rCopy').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(RULES); toast('Peraturan disalin.'); };
+  $('rBack').onclick = () => { if (!S.name || !S.fam) showWelcome(); else closeModal(); };
+}
+function invite() {
+  if (!S.fam) return setupModal(false);
+  const link = location.href.split('#')[0];
+  const txt = `Jom sertai peta keluarga "NADI" kita.\nKod keluarga: ${S.fam}\nBuka fail NADI, masukkan nama dan kod ini.`;
+  modal(`<h3>Jemput keluarga</h3><p class="note">Kongsi kod ini. Setiap ahli buka NADI, masukkan nama &amp; kod yang sama.</p>
+  <div class="code">${esc(S.fam)}</div>
+  <a class="btn p" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Kongsi melalui WhatsApp</a>
+  <button class="btn gh" id="iCopy" style="margin-top:9px">Salin kod</button>`, true);
+  $('iCopy').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(S.fam); toast('Kod disalin.'); };
+}
+
+/* ---------- init ---------- */
+initMap(); renderStatus(); render();
+if (!S.name || !S.fam) { setMode(); showWelcome(); }
+else { startGeo(); connect(); }
+// expose invite on family name tap
+function showGuide() {
+  modal('<h3>Cara guna NADI</h3>'
+    + '<p class="note"><b style="color:var(--ink)">A \u00B7 Buka</b><br>Taip nama anda dan tekan <b>Mula</b>. Kod keluarga <b>BUJANG</b> sudah sedia untuk semua ahli.</p>'
+    + '<p class="note"><b style="color:var(--ink)">B \u00B7 Pantau (mudah)</b><br>Ketik butang <b>\uD83D\uDCCD WA</b> pada mana-mana ahli \u2192 WhatsApp terbuka \u2192 mereka tekan <b>Share Live Location</b>. Pergerakan mereka muncul dalam WhatsApp.</p>'
+    + '<p class="note"><b style="color:var(--ink)">C \u00B7 Peta penuh (pilihan)</b><br>Dengan <b>Firebase</b>, semua ahli muncul serentak di peta NADI. Buka Tetapan \u2192 Firebase.</p>'
+    + '<p class="note"><b style="color:var(--ink)">Status &amp; lokasi saya</b><br>Pilih status (rumah, kerja, shopping\u2026) di bar bawah. Suis hijau menghidup/mematikan perkongsian lokasi anda.</p>'
+    + '<div class="warn">Buka NADI melalui <b>pautan https</b> (GitHub Pages) supaya GPS berfungsi. Kemudian tekan <b>Add to Home Screen</b> supaya jadi macam app.</div>'
+    + '<button class="btn p" id="gClose" style="margin-top:12px">Faham</button>');
+  $('gClose').onclick = closeModal;
+}
+$('btnHelp').onclick = showGuide;
+$('famName').onclick = invite;
+})();
+</script>
+</body>
+</html>
